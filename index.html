@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pasillo de Burton</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="tipografia.css">
+  <link rel="stylesheet" href="pasillo.css">
+  <style>
+    #escena canvas { display: block; width: 100%; height: 100%; }
+    /* Mientras carga la escena 3D se ve ya la portada: la misma imagen del pasillo de fondo */
+    #escena { background: #050605 url("fondo-portada.jpg") center / cover no-repeat; }
+    #escena canvas { transition: opacity .6s ease; }
+    body.cargando #escena canvas { opacity: 0; }
+
+    #dialogo {
+      position: fixed; left: 50%; bottom: 56px; z-index: 3;
+      width: min(820px, calc(100vw - 32px));
+      transform: translate(-50%, 16px);
+      padding: 1.1rem 1.5rem 1.3rem;
+      background: linear-gradient(rgba(8, 20, 17, .92), rgba(5, 12, 10, .95));
+      border: 1px solid #3fae8c;
+      border-radius: 10px;
+      box-shadow: 0 0 0 4px rgba(10, 24, 20, .6), 0 18px 50px rgba(0, 0, 0, .6);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .35s ease, transform .35s ease;
+    }
+    #dialogo.visible { opacity: 1; transform: translate(-50%, 0); }
+    #dialogo .cabecera { display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap; margin-bottom: .4rem; }
+    #dialogo .nombre { font-family: "Mountains of Christmas", "Creepster", cursive; font-weight: 700; font-size: 2.1rem; letter-spacing: .02em; color: #b9f0d4; }
+    #intro h1 { font-family: "Mountains of Christmas", "Creepster", cursive; font-weight: 700; letter-spacing: .02em; font-size: clamp(2.8rem, 8vw, 6.5rem); }
+    #intro .cita { max-width: 34em; line-height: 1.35; font-size: clamp(1.15rem, 2.3vw, 1.65rem); color: #eef3e2; text-shadow: 0 0 18px rgba(185, 212, 154, .55), 0 2px 6px rgba(0, 0, 0, .9); }
+    #dialogo .pelicula { color: var(--muted); font-style: italic; font-size: 1.05rem; }
+    #dialogo .texto { font-size: clamp(1.15rem, 2.2vw, 1.5rem); line-height: 1.4; min-height: 2.8em; }
+    #dialogo .seguir {
+      position: absolute; right: 1.2rem; bottom: .5rem;
+      font-size: .9rem; color: #3fae8c; letter-spacing: .08em;
+      animation: latido 1.6s ease-in-out infinite;
+    }
+    #hud { bottom: 18px; }
+
+    /* Aviso "clic a la derecha" sin cuadro, para las paradas sin texto (pantalla de espera) */
+    #pista-sola {
+      position: fixed; z-index: 3;
+      bottom: calc(56px + .35rem);
+      right: calc(50% - min(410px, 50vw - 16px) + .8rem);
+      padding: .3em .8em;
+      border-radius: 999px;
+      background: rgba(5, 12, 10, .82);
+      border: 1px solid rgba(63, 174, 140, .5);
+      font-size: .9rem; color: #3fae8c; letter-spacing: .08em;
+      pointer-events: none;
+      opacity: 0; transition: opacity .35s ease;
+    }
+    #pista-sola.visible { opacity: 1; animation: latido 1.6s ease-in-out infinite; }
+
+    /* Mensaje final con el enlace al PDF */
+    #final {
+      position: fixed; left: 50%; bottom: 56px; z-index: 6;
+      width: min(820px, calc(100vw - 32px));
+      transform: translate(-50%, 16px);
+      padding: 1.6rem 1.8rem 1.8rem;
+      text-align: center;
+      background: linear-gradient(rgba(8, 20, 17, .94), rgba(5, 12, 10, .96));
+      border: 1px solid #c9a55a;
+      border-radius: 12px;
+      box-shadow: 0 0 0 4px rgba(10, 24, 20, .6), 0 0 60px rgba(255, 200, 110, .25), 0 18px 50px rgba(0, 0, 0, .6);
+      opacity: 0; pointer-events: none;
+      transition: opacity .8s ease, transform .8s ease;
+    }
+    #final.visible { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    #final .nombre { font-family: "Mountains of Christmas", "Creepster", cursive; font-weight: 700; font-size: 2.6rem; letter-spacing: .02em; color: #ffe2a0; }
+    #final .texto { font-size: clamp(1.15rem, 2.2vw, 1.45rem); line-height: 1.45; margin: .4rem 0 1rem; }
+    #final .boton {
+      display: inline-block;
+      padding: .7em 1.6em;
+      border-radius: 999px;
+      background: #c9a55a; color: #14110a;
+      font-weight: 600; font-size: 1.2rem; text-decoration: none;
+      box-shadow: 0 0 24px rgba(255, 200, 110, .45);
+    }
+    #final .boton:hover { background: #e2c27a; }
+    #final .boton.pendiente { background: transparent; color: #c9a55a; border: 2px dashed #c9a55a; box-shadow: none; cursor: default; }
+    #final .aviso { margin-top: .8rem; font-size: .95rem; color: var(--muted); }
+  </style>
+</head>
+<body class="cargando en-intro">
+  <div id="escena"></div>
+
+  <div class="flecha izq" aria-hidden="true">&#8249;</div>
+  <div class="flecha der" aria-hidden="true">&#8250;</div>
+
+  <header id="intro">
+    <h1>LA MEMORIA PERDIDA</h1>
+    <p class="cita">«Has cruzado el portal. En esta sala esperan los muertos y las cosas que nadie encuentra. Pregunta a quienes esperan: cada uno sabe un poco más que el anterior.»</p>
+    <p class="pista">Clic a la derecha para avanzar &#8250;</p>
+  </header>
+
+  <section id="dialogo" aria-live="polite">
+    <div class="cabecera"><span class="nombre"></span><span class="pelicula"></span></div>
+    <p class="texto"></p>
+    <span class="seguir">clic a la derecha ▸</span>
+  </section>
+
+  <section id="final" aria-live="polite">
+    <div class="nombre"></div>
+    <p class="texto"></p>
+    <a class="boton" target="_blank" rel="noopener"></a>
+    <p class="aviso">Falta el enlace: ponlo en escenas.js → final.enlace</p>
+  </section>
+
+  <div id="pista-sola">clic a la derecha ▸</div>
+
+  <footer id="hud">
+    <div id="puntos"></div>
+  </footer>
+
+
+
+  <script src="personajes.js"></script>
+  <script src="escenas.js"></script>
+  <script src="fondo.js"></script>
+  <script src="paredes.js"></script>
+  <script src="pasillo3d.js"></script>
+</body>
+</html>
