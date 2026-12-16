@@ -7,6 +7,29 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <script>
+    // Progreso de la primera carga: cada archivo grande suma su peso (MB) cuando termina de bajar.
+    // Si cambian mucho de tamaño, se pueden actualizar estos pesos.
+    window.PESOS_CARGA = {
+      "fondo.js": 3.3, "paredes.js": 2.8, "pasillo3d.js": 0.7,
+      "modelos/bitelchus.js": 12.2, "modelos/gemelos.js": 3.5, "modelos/sparky.js": 3.2,
+      "modelos/emily.js": 2.5, "modelos/eduardo.js": 1.6, "modelos/pantalla.js": 0.4
+    };
+    window.cargado = (function () {
+      const hechos = new Set();
+      const total = Object.values(window.PESOS_CARGA).reduce((a, b) => a + b, 0);
+      return function (archivo) {
+        hechos.add(archivo);
+        let suma = 0;
+        for (const a of hechos) suma += window.PESOS_CARGA[a] || 0;
+        const p = Math.min(100, Math.round((suma / total) * 100));
+        const caja = document.getElementById("carga");
+        if (!caja) return;
+        caja.querySelector(".porcentaje").textContent = p;
+        caja.querySelector(".relleno").style.width = p + "%";
+      };
+    })();
+  </script>
   <link rel="stylesheet" href="tipografia.css">
   <link rel="stylesheet" href="pasillo.css">
   <style>
@@ -33,6 +56,14 @@
     #dialogo .cabecera { display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap; margin-bottom: .4rem; }
     #dialogo .nombre { font-family: "Mountains of Christmas", "Creepster", cursive; font-weight: 700; font-size: 2.1rem; letter-spacing: .02em; color: #b9f0d4; }
     #intro h1 { font-family: "Mountains of Christmas", "Creepster", cursive; font-weight: 700; letter-spacing: .02em; font-size: clamp(2.8rem, 8vw, 6.5rem); }
+    /* Indicador de la primera carga (sustituye al aviso de avanzar hasta que todo está listo) */
+    #carga { display: none; margin-top: 3em; color: var(--verde); letter-spacing: .1em; font-size: 1rem; text-transform: uppercase; }
+    #carga .barra { width: min(320px, 70vw); height: 3px; margin: .8em auto 0; background: rgba(185, 212, 154, .18); border-radius: 3px; overflow: hidden; }
+    #carga .relleno { width: 0; height: 100%; background: var(--verde); box-shadow: 0 0 10px var(--verde); transition: width .4s ease; }
+    #intro #carga p { font-style: normal; font-size: 1.05rem; margin: 0; color: var(--verde); text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
+    body.cargando-modelos #carga { display: block; }
+    body.cargando-modelos #intro .pista { display: none; }
+    body.cargando-modelos #escena { cursor: progress; }
     #intro .cita { max-width: 34em; line-height: 1.35; font-size: clamp(1.15rem, 2.3vw, 1.65rem); color: #eef3e2; text-shadow: 0 0 18px rgba(185, 212, 154, .55), 0 2px 6px rgba(0, 0, 0, .9); }
     #dialogo .pelicula { color: var(--muted); font-style: italic; font-size: 1.05rem; }
     #dialogo .texto { font-size: clamp(1.15rem, 2.2vw, 1.5rem); line-height: 1.4; min-height: 2.8em; }
@@ -88,7 +119,7 @@
     #final .aviso { margin-top: .8rem; font-size: .95rem; color: var(--muted); }
   </style>
 </head>
-<body class="cargando en-intro">
+<body class="cargando cargando-modelos en-intro">
   <div id="escena"></div>
 
   <div class="flecha izq" aria-hidden="true">&#8249;</div>
@@ -98,6 +129,10 @@
     <h1>LA MEMORIA PERDIDA</h1>
     <p class="cita">«Has cruzado el portal. En esta sala esperan los muertos y las cosas que nadie encuentra. Pregunta a quienes esperan: cada uno sabe un poco más que el anterior.»</p>
     <p class="pista">Clic a la derecha para avanzar &#8250;</p>
+    <div id="carga" aria-live="polite">
+      <p>Cargando la sala de espera… <span class="porcentaje">0</span>%</p>
+      <div class="barra"><div class="relleno"></div></div>
+    </div>
   </header>
 
   <section id="dialogo" aria-live="polite">
@@ -121,10 +156,10 @@
 
 
 
-  <script src="personajes.js"></script>
-  <script src="escenas.js"></script>
-  <script src="fondo.js"></script>
-  <script src="paredes.js"></script>
-  <script src="pasillo3d.js"></script>
+  <script src="personajes.js" defer></script>
+  <script src="escenas.js" defer></script>
+  <script src="fondo.js" defer onload="cargado('fondo.js')"></script>
+  <script src="paredes.js" defer onload="cargado('paredes.js')"></script>
+  <script src="pasillo3d.js" defer onload="cargado('pasillo3d.js')"></script>
 </body>
 </html>
